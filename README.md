@@ -53,9 +53,9 @@ Protected routes use an httpOnly cookie; Swagger UI does not send cookies by def
 
 ## Authentication
 
-Register and login set a JWT in an httpOnly cookie (`token`). Protected routes read that cookie automatically when the client sends credentialed requests.
+Register and login set a JWT in an httpOnly cookie (`token`). The JWT and cookie expire after **10 minutes**. Protected routes read that cookie automatically when the client sends credentialed requests.
 
-Use `GET /me` on app load to restore the session: it validates the cookie, returns the current player (same shape as login), and refreshes the auth cookie.
+Use `GET /me` on app load to restore session state: it validates the cookie and returns the current player (same shape as login). It does not issue a new token. After expiry, the client must log in again.
 
 Frontend examples:
 
@@ -101,11 +101,11 @@ fetch("http://localhost:3000/bet", {
   - `balance`: Current balance
   - `currency`: Wallet currency
 
-3. Current Player (session refresh)
+3. Current Player
 
 - **Route**: `/me`
 - **Method**: `GET`
-- **Description**: Returns the logged-in player and refreshes the auth cookie (requires auth cookie). Use to restore session state on page load.
+- **Description**: Returns the logged-in player (requires auth cookie). Use to restore session state on page load.
 - **Response**: Same as login (`id`, `name`, `balance`, `currency`)
 - **Errors**: `401` if the cookie is missing or invalid
 

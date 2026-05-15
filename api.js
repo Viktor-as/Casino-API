@@ -22,8 +22,9 @@ if (!process.env.CORS_ORIGIN) {
 const JWT_SECRET = process.env.JWT_SECRET;
 const allowedOrigins = process.env.CORS_ORIGIN.split(",").map((o) => o.trim());
 const COOKIE_NAME = process.env.COOKIE_NAME || "token";
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "10m";
 const BCRYPT_ROUNDS = Number(process.env.BCRYPT_ROUNDS) || 12;
+// Keep aligned with JWT_EXPIRES_IN (default 10 minutes)
 const COOKIE_MAX_AGE = 10 * 60 * 1000;
 
 const cookieOptions = {
@@ -73,10 +74,12 @@ function clearAuthCookie(res) {
 
 function playerAuthResponse(player) {
   return {
-    id: player.id,
     name: player.name,
+    email: player.email,
     balance: player.balance,
     currency: player.currency,
+    bets: player.bets,
+    transactions: player.transactions,
   };
 }
 
@@ -107,7 +110,7 @@ app.post("/register", async (req, res) => {
 
   const passwordHash = await hashPassword(password);
 
-  players.push({
+  const player = {
     id,
     name,
     email,
@@ -116,14 +119,13 @@ app.post("/register", async (req, res) => {
     currency: "EUR",
     bets: [],
     transactions: [],
-  });
+  };
+
+  players.push(player);
 
   setAuthCookie(res, signToken(id));
 
-  res.json({
-    id,
-    name,
-  });
+  res.json(playerAuthResponse(player));
 });
 
 app.post("/login", async (req, res) => {
@@ -140,7 +142,6 @@ app.post("/login", async (req, res) => {
 });
 
 app.get("/me", authenticatePlayer, (req, res) => {
-  setAuthCookie(res, signToken(req.player.id));
   res.json(playerAuthResponse(req.player));
 });
 
@@ -314,13 +315,25 @@ app.listen(port, () => console.log(`Listening: http://localhost:${port}! ✨👋
  *           type: string
  *         confirmPassword:
  *           type: string
- *     RegisterPlayerResponseDto:
+ *     PlayerAuthResponseDto:
  *       type: object
  *       properties:
- *         id:
- *           type: string
  *         name:
  *           type: string
+ *         email:
+ *           type: string
+ *         balance:
+ *           type: integer
+ *         currency:
+ *           type: string
+ *         bets:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/MyBetsResponseDto'
+ *         transactions:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/MyTransactionResponseDto'
  *     LoginDto:
  *       type: object
  *       required:
@@ -330,17 +343,6 @@ app.listen(port, () => console.log(`Listening: http://localhost:${port}! ✨👋
  *         email:
  *           type: string
  *         password:
- *           type: string
- *     LoginResponseDto:
- *       type: object
- *       properties:
- *         id:
- *           type: string
- *         name:
- *           type: string
- *         balance:
- *           type: integer
- *         currency:
  *           type: string
  *     BetDto:
  *       type: object
@@ -436,7 +438,7 @@ app.listen(port, () => console.log(`Listening: http://localhost:${port}! ✨👋
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/RegisterPlayerResponseDto'
+ *               $ref: '#/components/schemas/PlayerAuthResponseDto'
  * /login:
  *   post:
  *     summary: Logs in the player
@@ -452,10 +454,10 @@ app.listen(port, () => console.log(`Listening: http://localhost:${port}! ✨👋
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/LoginResponseDto'
+ *               $ref: '#/components/schemas/PlayerAuthResponseDto'
  * /me:
  *   get:
- *     summary: Returns the current player and refreshes the session cookie
+ *     summary: Returns the current logged-in player
  *     tags: [Auth]
  *     security:
  *       - cookieAuth: []
@@ -464,7 +466,7 @@ app.listen(port, () => console.log(`Listening: http://localhost:${port}! ✨👋
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/LoginResponseDto'
+ *               $ref: '#/components/schemas/PlayerAuthResponseDto'
  *       401:
  *         description: Invalid token
  * /logout:
