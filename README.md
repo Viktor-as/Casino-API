@@ -55,7 +55,15 @@ Protected routes use an httpOnly cookie; Swagger UI does not send cookies by def
 
 Register and login set a JWT in an httpOnly cookie (`token`). Protected routes read that cookie automatically when the client sends credentialed requests.
 
-Frontend example:
+Use `GET /me` on app load to restore the session: it validates the cookie, returns the current player (same shape as login), and refreshes the auth cookie.
+
+Frontend examples:
+
+```js
+fetch("http://localhost:3000/me", {
+  credentials: "include",
+});
+```
 
 ```js
 fetch("http://localhost:3000/bet", {
@@ -87,14 +95,27 @@ fetch("http://localhost:3000/bet", {
 - **Body**:
   - `email`: Player’s email
   - `password`: Player’s password
+- **Response**:
+  - `id`: Player ID
+  - `name`: Player’s name
+  - `balance`: Current balance
+  - `currency`: Wallet currency
 
-3. Player Logout
+3. Current Player (session refresh)
+
+- **Route**: `/me`
+- **Method**: `GET`
+- **Description**: Returns the logged-in player and refreshes the auth cookie (requires auth cookie). Use to restore session state on page load.
+- **Response**: Same as login (`id`, `name`, `balance`, `currency`)
+- **Errors**: `401` if the cookie is missing or invalid
+
+4. Player Logout
 
 - **Route**: `/logout`
 - **Method**: `POST`
 - **Description**: Clears the auth cookie.
 
-4. Place a Bet
+5. Place a Bet
 
 - **Route**: `/bet`
 - **Method**: `POST`
@@ -102,7 +123,7 @@ fetch("http://localhost:3000/bet", {
 - **Body**:
   - `amount`: Bet amount
 
-5. View Bets
+6. View Bets
 
 - **Route**: `/my-bets`
 - **Method**: `GET`
@@ -113,7 +134,7 @@ fetch("http://localhost:3000/bet", {
   - `id` (optional): Bet ID
   - `status` (optional): Bet status (win, lost, canceled)
 
-6. Cancel a Bet
+7. Cancel a Bet
 
 - **Route**: `/my-bet/:id`
 - **Method**: `DELETE`
@@ -121,7 +142,7 @@ fetch("http://localhost:3000/bet", {
 - **Params**:
   - `id`: ID of the bet to be canceled
 
-7. View Transactions
+8. View Transactions
 
 - **Route**: `/my-transactions`
 - **Method**: `GET`

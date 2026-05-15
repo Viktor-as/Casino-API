@@ -71,6 +71,15 @@ function clearAuthCookie(res) {
   res.clearCookie(COOKIE_NAME, { path: "/", httpOnly: true, sameSite: "strict" });
 }
 
+function playerAuthResponse(player) {
+  return {
+    id: player.id,
+    name: player.name,
+    balance: player.balance,
+    currency: player.currency,
+  };
+}
+
 function authenticatePlayer(req, res, next) {
   const token = req.cookies[COOKIE_NAME];
   if (!token) return res.status(401).json({ message: "Invalid token" });
@@ -127,12 +136,12 @@ app.post("/login", async (req, res) => {
 
   setAuthCookie(res, signToken(player.id));
 
-  res.json({
-    id: player.id,
-    name: player.name,
-    balance: player.balance,
-    currency: player.currency,
-  });
+  res.json(playerAuthResponse(player));
+});
+
+app.get("/me", authenticatePlayer, (req, res) => {
+  setAuthCookie(res, signToken(req.player.id));
+  res.json(playerAuthResponse(req.player));
 });
 
 app.post("/logout", (req, res) => {
@@ -444,6 +453,20 @@ app.listen(port, () => console.log(`Listening: http://localhost:${port}! ✨👋
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/LoginResponseDto'
+ * /me:
+ *   get:
+ *     summary: Returns the current player and refreshes the session cookie
+ *     tags: [Auth]
+ *     security:
+ *       - cookieAuth: []
+ *     responses:
+ *       200:
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/LoginResponseDto'
+ *       401:
+ *         description: Invalid token
  * /logout:
  *   post:
  *     summary: Logs out the player
