@@ -1,16 +1,92 @@
+require("dotenv").config();
+
 const express = require("express");
+const cors = require("cors");
+const cookieParser = require("cookie-parser");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 const { faker } = require("@faker-js/faker");
 const swaggerJsdoc = require("swagger-jsdoc");
 const swaggerUi = require("swagger-ui-express");
 
+if (!process.env.JWT_SECRET) {
+  console.error("JWT_SECRET is required in .env");
+  process.exit(1);
+}
+
+if (!process.env.CORS_ORIGIN) {
+  console.error("CORS_ORIGIN is required in .env");
+  process.exit(1);
+}
+
+const JWT_SECRET = process.env.JWT_SECRET;
+const allowedOrigins = process.env.CORS_ORIGIN.split(",").map((o) => o.trim());
+const COOKIE_NAME = process.env.COOKIE_NAME || "token";
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
+const BCRYPT_ROUNDS = Number(process.env.BCRYPT_ROUNDS) || 12;
+const COOKIE_MAX_AGE = 10 * 60 * 1000;
+
+const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "strict",
+  path: "/",
+  maxAge: COOKIE_MAX_AGE,
+};
+
 const app = express();
 const port = 3000;
 
+app.use(
+  cors({
+    origin: (origin, cb) => {
+      if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+      cb(new Error("Not allowed by CORS"));
+    },
+    credentials: true,
+  }),
+);
 app.use(express.json());
+app.use(cookieParser());
 
 const players = [];
 
-app.post("/register", (req, res) => {
+function hashPassword(plain) {
+  return bcrypt.hash(plain, BCRYPT_ROUNDS);
+}
+
+function verifyPassword(plain, hash) {
+  return bcrypt.compare(plain, hash);
+}
+
+function signToken(playerId) {
+  return jwt.sign({ sub: playerId }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+}
+
+function setAuthCookie(res, token) {
+  res.cookie(COOKIE_NAME, token, cookieOptions);
+}
+
+function clearAuthCookie(res) {
+  res.clearCookie(COOKIE_NAME, { path: "/", httpOnly: true, sameSite: "strict" });
+}
+
+function authenticatePlayer(req, res, next) {
+  const token = req.cookies[COOKIE_NAME];
+  if (!token) return res.status(401).json({ message: "Invalid token" });
+
+  try {
+    const payload = jwt.verify(token, JWT_SECRET);
+    const player = players.find((p) => p.id === payload.sub);
+    if (!player) return res.status(401).json({ message: "Invalid token" });
+    req.player = player;
+    next();
+  } catch {
+    return res.status(401).json({ message: "Invalid token" });
+  }
+}
+
+app.post("/register", async (req, res) => {
   const { name, email, password, confirmPassword } = req.body;
   const id = faker.string.uuid();
 
@@ -20,18 +96,20 @@ app.post("/register", (req, res) => {
   if (password !== confirmPassword)
     return res.status(400).json({ message: "Passwords do not match" });
 
+  const passwordHash = await hashPassword(password);
+
   players.push({
     id,
     name,
     email,
-    password,
-    confirmPassword,
+    password: passwordHash,
     balance: 1000,
     currency: "EUR",
-    accessToken: null,
     bets: [],
     transactions: [],
   });
+
+  setAuthCookie(res, signToken(id));
 
   res.json({
     id,
@@ -39,47 +117,36 @@ app.post("/register", (req, res) => {
   });
 });
 
-app.post("/login", (req, res) => {
+app.post("/login", async (req, res) => {
   const { email, password } = req.body;
 
-  const player = players.find(
-    (player) => player.email === email && player.password === password
-  );
+  const player = players.find((p) => p.email === email);
 
-  if (!player)
+  if (!player || !(await verifyPassword(password, player.password)))
     return res.status(400).json({ message: "Invalid email or password" });
 
-  const accessToken = faker.string.uuid();
-
-  player.accessToken = accessToken;
+  setAuthCookie(res, signToken(player.id));
 
   res.json({
     id: player.id,
     name: player.name,
     balance: player.balance,
     currency: player.currency,
-    accessToken,
   });
 });
 
-app.post("/bet", (req, res) => {
+app.post("/logout", (req, res) => {
+  clearAuthCookie(res);
+  res.json({ message: "Logged out" });
+});
+
+app.post("/bet", authenticatePlayer, (req, res) => {
   const { amount } = req.body;
-  const authorization = req.headers.authorization;
+  const player = req.player;
 
-  if (!authorization)
-    return res.status(401).json({ message: "Invalid token" });
+  if (player.balance < amount) return res.status(400).json({ message: "Insufficient balance" });
 
-  const player = players.find(
-    (player) => player.accessToken === authorization.replace("Bearer ", "")
-  );
-
-  if (!player) return res.status(401).json({ message: "Invalid token" });
-
-  if (player.balance < amount)
-    return res.status(400).json({ message: "Insufficient balance" });
-
-  if (amount < 1)
-    return res.status(400).json({ message: "Minimum bet amount is 1" });
+  if (amount < 1) return res.status(400).json({ message: "Minimum bet amount is 1" });
 
   const isWin = Math.random() < 0.3;
   const betTransactionId = faker.string.uuid();
@@ -119,27 +186,14 @@ app.post("/bet", (req, res) => {
   });
 });
 
-app.get("/my-bets", (req, res) => {
+app.get("/my-bets", authenticatePlayer, (req, res) => {
   const { id, status, page, limit } = req.query;
-  const authorization = req.headers.authorization;
+  const player = req.player;
 
-  if (!authorization)
-    return res.status(401).json({ message: "Invalid token" });
-
-  if (!page || !limit)
-    return res.status(400).json({ message: "Invalid parameters" });
-
-  const player = players.find(
-    (player) => player.accessToken === authorization.replace("Bearer ", "")
-  );
-
-  if (!player) return res.status(401).json({ message: "Invalid token" });
+  if (!page || !limit) return res.status(400).json({ message: "Invalid parameters" });
 
   const bets = player.bets
-    .filter(
-      (bet) =>
-        (!id || bet.id === id) && (!status || bet.status === status) && bet
-    )
+    .filter((bet) => (!id || bet.id === id) && (!status || bet.status === status) && bet)
     .sort((a, b) => b.createdAt - a.createdAt);
 
   const total = bets.length;
@@ -153,25 +207,15 @@ app.get("/my-bets", (req, res) => {
   });
 });
 
-app.delete("/my-bet/:id", (req, res) => {
+app.delete("/my-bet/:id", authenticatePlayer, (req, res) => {
   const { id } = req.params;
-  const authorization = req.headers.authorization;
-
-  if (!authorization)
-    return res.status(401).json({ message: "Invalid token" });
-
-  const player = players.find(
-    (player) => player.accessToken === authorization.replace("Bearer ", "")
-  );
-
-  if (!player) return res.status(401).json({ message: "Invalid token" });
+  const player = req.player;
 
   const bet = player.bets.find((bet) => bet.id === id);
 
   if (!bet) return res.status(404).json({ message: "Bet not found" });
 
-  if (bet.status === "canceled")
-    return res.status(400).json({ message: "Bet already canceled" });
+  if (bet.status === "canceled") return res.status(400).json({ message: "Bet already canceled" });
 
   if (bet.status === "win" && player.balance < bet.amount)
     return res.status(400).json({ message: "Bet already completed" });
@@ -193,28 +237,16 @@ app.delete("/my-bet/:id", (req, res) => {
   });
 });
 
-app.get("/my-transactions", (req, res) => {
+app.get("/my-transactions", authenticatePlayer, (req, res) => {
   const { id, type, page, limit } = req.query;
-  const authorization = req.headers.authorization;
+  const player = req.player;
 
-  if (!authorization)
-    return res.status(401).json({ message: "Invalid token" });
-
-  if (!page || !limit)
-    return res.status(400).json({ message: "Invalid parameters" });
-
-  const player = players.find(
-    (player) => player.accessToken === authorization.replace("Bearer ", "")
-  );
-
-  if (!player) return res.status(401).json({ message: "Invalid token" });
+  if (!page || !limit) return res.status(400).json({ message: "Invalid parameters" });
 
   const transactions = player.transactions
     .filter(
       (transaction) =>
-        (!id || transaction.id === id) &&
-        (!type || transaction.type === type) &&
-        transaction
+        (!id || transaction.id === id) && (!type || transaction.type === type) && transaction,
     )
     .sort((a, b) => b.createdAt - a.createdAt);
 
@@ -242,22 +274,20 @@ app.use(
         },
       },
       apis: ["api.js"],
-    })
-  )
+    }),
+  ),
 );
 
-app.listen(port, () =>
-  console.log(`Listening: http://localhost:${port}! ✨👋🌍`)
-);
+app.listen(port, () => console.log(`Listening: http://localhost:${port}! ✨👋🌍`));
 
 /**
  * @swagger
  * components:
  *   securitySchemes:
- *    bearerAuth:
- *     type: http
- *     scheme: bearer
- *     bearerFormat: JWT
+ *    cookieAuth:
+ *     type: apiKey
+ *     in: cookie
+ *     name: token
  *   schemas:
  *     RegisterPlayerDto:
  *       type: object
@@ -302,8 +332,6 @@ app.listen(port, () =>
  *         balance:
  *           type: integer
  *         currency:
- *           type: string
- *         accessToken:
  *           type: string
  *     BetDto:
  *       type: object
@@ -416,13 +444,20 @@ app.listen(port, () =>
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/LoginResponseDto'
+ * /logout:
+ *   post:
+ *     summary: Logs out the player
+ *     tags: [Auth]
+ *     responses:
+ *       200:
+ *         description: Logged out
  *
  * /bet:
  *   post:
  *     summary: Places a bet
  *     tags: [Bet]
  *     security:
- *       - bearerAuth: []
+ *       - cookieAuth: []
  *     requestBody:
  *       required: true
  *       content:
@@ -440,7 +475,7 @@ app.listen(port, () =>
  *     summary: Cancels a bet
  *     tags: [Bet]
  *     security:
- *       - bearerAuth: []
+ *       - cookieAuth: []
  *     parameters:
  *      - in: path
  *        name: id
@@ -458,7 +493,7 @@ app.listen(port, () =>
  *     summary: Retrieves the player's bets
  *     tags: [Bet]
  *     security:
- *       - bearerAuth: []
+ *       - cookieAuth: []
  *     parameters:
  *      - in: query
  *        name: id
@@ -492,7 +527,7 @@ app.listen(port, () =>
  *     summary: Retrieves the player's transactions
  *     tags: [Wallet]
  *     security:
- *       - bearerAuth: []
+ *       - cookieAuth: []
  *     parameters:
  *      - in: query
  *        name: id

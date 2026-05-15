@@ -7,7 +7,7 @@ This is a RESTful API developed with Express.js that simulates the management of
 ## Requirements
 
 - Node.js >= 14.x
-- Yarn or npm
+- pnpm, npm, or yarn
 
 ## Installation
 
@@ -24,18 +24,22 @@ This is a RESTful API developed with Express.js that simulates the management of
    cd /path/mock-api
    ```
 
-3. Install dependencies using npm:
+3. Install dependencies:
 
    ```bash
-   npm install
+   pnpm install
    ```
+
+4. Copy `.env.example` to `.env` and set your values:
+   - `JWT_SECRET` — long random string used to sign JWTs
+   - `CORS_ORIGIN` — frontend origin(s), comma-separated (e.g. `http://localhost:3001`)
 
 ## Running the API
 
 1. To run the API in a local environment:
 
    ```bash
-   npm start
+   pnpm start
    ```
 
 The server will be available at: http://localhost:3000.
@@ -45,13 +49,30 @@ The server will be available at: http://localhost:3000.
 The API documentation can be accessed at the /docs endpoint:
 http://localhost:3000/docs
 
+Protected routes use an httpOnly cookie; Swagger UI does not send cookies by default. Test authenticated flows from your frontend or a REST client that stores cookies.
+
+## Authentication
+
+Register and login set a JWT in an httpOnly cookie (`token`). Protected routes read that cookie automatically when the client sends credentialed requests.
+
+Frontend example:
+
+```js
+fetch("http://localhost:3000/bet", {
+  method: "POST",
+  credentials: "include",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ amount: 10 }),
+});
+```
+
 ## Endpoints
 
 1. Player Registration
 
 - **Route**: `/register`
 - **Method**: `POST`
-- **Description**: Creates a new player.
+- **Description**: Creates a new player and sets the auth cookie.
 - **Body**:
   - `name`: Player’s name
   - `email`: Player’s email
@@ -62,51 +83,49 @@ http://localhost:3000/docs
 
 - **Route**: `/login`
 - **Method**: `POST`
-- **Description**: Logs in a player.
+- **Description**: Logs in a player and sets the auth cookie.
 - **Body**:
   - `email`: Player’s email
   - `password`: Player’s password
 
-3. Place a Bet
+3. Player Logout
+
+- **Route**: `/logout`
+- **Method**: `POST`
+- **Description**: Clears the auth cookie.
+
+4. Place a Bet
 
 - **Route**: `/bet`
 - **Method**: `POST`
-- **Description**: Places a bet.
-- **Headers**:
-  - `Authorization`: Authentication token (Bearer token)
+- **Description**: Places a bet (requires auth cookie).
 - **Body**:
   - `amount`: Bet amount
 
-4. View Bets
+5. View Bets
 
 - **Route**: `/my-bets`
 - **Method**: `GET`
-- **Description**: Retrieves the player’s bets.
-- **Headers**:
-  - `Authorization`: Authentication token (Bearer token)
+- **Description**: Retrieves the player’s bets (requires auth cookie).
 - **Query Params**:
   - `page`: Page number
   - `limit`: Number of results per page
   - `id` (optional): Bet ID
   - `status` (optional): Bet status (win, lost, canceled)
 
-5. Cancel a Bet
+6. Cancel a Bet
 
 - **Route**: `/my-bet/:id`
 - **Method**: `DELETE`
-- **Description**: Cancels a bet.
-- **Headers**:
-  - `Authorization`: Authentication token (Bearer token)
+- **Description**: Cancels a bet (requires auth cookie).
 - **Params**:
   - `id`: ID of the bet to be canceled
 
-6. View Transactions
+7. View Transactions
 
 - **Route**: `/my-transactions`
 - **Method**: `GET`
-- **Description**: Retrieves the player’s transactions.
-- **Headers**:
-  - `Authorization`: Authentication token (Bearer token)
+- **Description**: Retrieves the player’s transactions (requires auth cookie).
 - **Query Params**:
   - `page`: Page number
   - `limit`: Number of results per page
@@ -117,6 +136,11 @@ http://localhost:3000/docs
 
 - Node.js
 - Express.js
+- bcryptjs
+- jsonwebtoken
+- cookie-parser
+- cors
+- dotenv
 - Faker.js
 - Swagger
 
