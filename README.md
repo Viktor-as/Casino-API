@@ -153,6 +153,20 @@ fetch("http://localhost:3000/bet", {
   - `id` (optional): Transaction ID
   - `type` (optional): Transaction type (bet, win, cancel)
 
+9. EuroLeague Events
+
+- **Route**: `/events/euroleague`
+- **Method**: `GET`
+- **Description**: Returns mock EuroLeague playoff matches (no auth required).
+- **Response**: `category`, `description`, `matches` (teams, win rates, multipliers, `eventDate` as display text)
+
+10. Eurovision Events
+
+- **Route**: `/events/eurovision`
+- **Method**: `GET`
+- **Description**: Returns mock Eurovision winner predictions (no auth required).
+- **Response**: `category`, `predictions` (country, artists, song, win rate, bet multiplier)
+
 ## Technologies Used
 
 - Node.js
@@ -168,3 +182,5 @@ fetch("http://localhost:3000/bet", {
 ## Notes
 
 This API is a mock created specifically to assist and simplify the development of front-end testing. Feel free to make any modifications or improvements as needed.
+
+Event listings (`/events/euroleague`, `/events/eurovision`) are static mock data loaded from JSON files. Placing bets still uses `POST /bet` with `{ amount }` only.

@@ -1,0 +1,131 @@
+{
+  "category": "Eurovision 2026 Winner Predictions",
+  "predictions": [
+    {
+      "country": "Graikija",
+      "artists": "Akylas",
+      "song": "Ferto",
+      "winRatePercentage": 18,
+      "betMultiplier": 3.8
+    },
+    {
+      "country": "Suomija",
+      "artists": "Linda Lampenius x Pete Parkkonen",
+      "song": "Liekinheitin",
+      "winRatePercentage": 16,
+      "betMultiplier": 4.5
+    },
+    {
+      "country": "Švedija",
+      "artists": "FELICIA",
+      "song": "My System",
+      "winRatePercentage": 13,
+      "betMultiplier": 5.2
+    },
+    {
+      "country": "Belgija",
+      "artists": "ESSYLA",
+      "song": "Dancing on the Ice",
+      "winRatePercentage": 9,
+      "betMultiplier": 7.0
+    },
+    {
+      "country": "Lietuva",
+      "artists": "Lion Ceccah",
+      "song": "Sólo Quiero Más",
+      "winRatePercentage": 8,
+      "betMultiplier": 8.2
+    },
+    {
+      "country": "Izraelis",
+      "artists": "Noam Bettan",
+      "song": "Michelle",
+      "winRatePercentage": 7,
+      "betMultiplier": 9.5
+    },
+    {
+      "country": "Norvegija",
+      "artists": "JONAS LOVV",
+      "song": "YA YA YA",
+      "winRatePercentage": 5,
+      "betMultiplier": 12
+    },
+    {
+      "country": "Austrija",
+      "artists": "COSMÓ",
+      "song": "Tanzschein",
+      "winRatePercentage": 4,
+      "betMultiplier": 15
+    },
+    {
+      "country": "Prancūzija",
+      "artists": "Monroe",
+      "song": "Regarde !",
+      "winRatePercentage": 4,
+      "betMultiplier": 16
+    },
+    {
+      "country": "Italija",
+      "artists": "Sal Da Vinci",
+      "song": "Per Sempre Sì",
+      "winRatePercentage": 3,
+      "betMultiplier": 18
+    },
+    {
+      "country": "Lenkija",
+      "artists": "ALICJA",
+      "song": "Pray",
+      "winRatePercentage": 3,
+      "betMultiplier": 21
+    },
+    {
+      "country": "Moldova",
+      "artists": "Satoshi",
+      "song": "Viva, Moldova!",
+      "winRatePercentage": 2,
+      "betMultiplier": 26
+    },
+    {
+      "country": "Kroatija",
+      "artists": "LELEK",
+      "song": "Andromeda",
+      "winRatePercentage": 2,
+      "betMultiplier": 29
+    },
+    {
+      "country": "Vokietija",
+      "artists": "Sarah Engels",
+      "song": "Fire",
+      "winRatePercentage": 2,
+      "betMultiplier": 32
+    },
+    {
+      "country": "Australija",
+      "artists": "Delta Goodrem",
+      "song": "Eclipse",
+      "winRatePercentage": 1,
+      "betMultiplier": 40
+    },
+    {
+      "country": "Danija",
+      "artists": "Søren Torpegaard Lund",
+      "song": "Før Vi Går Hjem",
+      "winRatePercentage": 1,
+      "betMultiplier": 55
+    },
+    {
+      "country": "Latvija",
+      "artists": "Atvara",
+      "song": "Ēnā",
+      "winRatePercentage": 1,
+      "betMultiplier": 60
+    },
+    {
+      "country": "Ukraina",
+      "artists": "NEVARA",
+      "song": "Heart of Steel Sky",
+      "winRatePercentage": 1,
+      "betMultiplier": 75
+    }
+  ]
+}

@@ -8,6 +8,8 @@ const jwt = require("jsonwebtoken");
 const { faker } = require("@faker-js/faker");
 const swaggerJsdoc = require("swagger-jsdoc");
 const swaggerUi = require("swagger-ui-express");
+const euroleagueEvents = require("./data/euroleague.json");
+const eurovisionEvents = require("./data/eurovision.json");
 
 if (!process.env.JWT_SECRET) {
   console.error("JWT_SECRET is required in .env");
@@ -271,6 +273,14 @@ app.get("/my-transactions", authenticatePlayer, (req, res) => {
   });
 });
 
+app.get("/events/euroleague", (req, res) => {
+  res.json(euroleagueEvents);
+});
+
+app.get("/events/eurovision", (req, res) => {
+  res.json(eurovisionEvents);
+});
+
 app.use(
   "/docs",
   swaggerUi.serve,
@@ -422,6 +432,56 @@ app.listen(port, () => console.log(`Listening: http://localhost:${port}! ✨👋
  *           type: number
  *         currency:
  *           type: string
+ *     EuroleagueMatchDto:
+ *       type: object
+ *       properties:
+ *         team1:
+ *           type: string
+ *         team1WinRate:
+ *           type: number
+ *         team1BetMultiplier:
+ *           type: number
+ *         team2:
+ *           type: string
+ *         team2WinRate:
+ *           type: number
+ *         team2BetMultiplier:
+ *           type: number
+ *         eventDate:
+ *           type: string
+ *     EuroleagueEventsDto:
+ *       type: object
+ *       properties:
+ *         category:
+ *           type: string
+ *         description:
+ *           type: string
+ *         matches:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/EuroleagueMatchDto'
+ *     EurovisionPredictionDto:
+ *       type: object
+ *       properties:
+ *         country:
+ *           type: string
+ *         artists:
+ *           type: string
+ *         song:
+ *           type: string
+ *         winRatePercentage:
+ *           type: number
+ *         betMultiplier:
+ *           type: number
+ *     EurovisionEventsDto:
+ *       type: object
+ *       properties:
+ *         category:
+ *           type: string
+ *         predictions:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/EurovisionPredictionDto'
  *
  * /register:
  *   post:
@@ -580,4 +640,26 @@ app.listen(port, () => console.log(`Listening: http://localhost:${port}! ✨👋
  *           application/json:
  *             schema:
  *                $ref: '#/components/schemas/PaginateTransactionResponseDto'
+ *
+ * /events/euroleague:
+ *   get:
+ *     summary: Returns EuroLeague playoff matches mock data
+ *     tags: [Events]
+ *     responses:
+ *       200:
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/EuroleagueEventsDto'
+ *
+ * /events/eurovision:
+ *   get:
+ *     summary: Returns Eurovision winner predictions mock data
+ *     tags: [Events]
+ *     responses:
+ *       200:
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/EurovisionEventsDto'
  */

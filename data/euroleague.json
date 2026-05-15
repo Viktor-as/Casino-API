@@ -1,0 +1,42 @@
+{
+  "category": "EuroLeague 2026 Playoffs",
+  "description": "Top 8 komandos kovojančios dėl vietos Final Four",
+  "matches": [
+    {
+      "team1": "Olympiacos",
+      "team1WinRate": 68.4,
+      "team1BetMultiplier": 1.48,
+      "team2": "Monaco",
+      "team2WinRate": 31.6,
+      "team2BetMultiplier": 3.05,
+      "eventDate": "Šiandien 20:00"
+    },
+    {
+      "team1": "Valencia Basket",
+      "team1WinRate": 54.2,
+      "team1BetMultiplier": 1.87,
+      "team2": "Panathinaikos",
+      "team2WinRate": 45.8,
+      "team2BetMultiplier": 2.15,
+      "eventDate": "Šiandien 21:45"
+    },
+    {
+      "team1": "Real Madrid",
+      "team1WinRate": 61.9,
+      "team1BetMultiplier": 1.62,
+      "team2": "Hapoel Tel Aviv",
+      "team2WinRate": 38.1,
+      "team2BetMultiplier": 2.74,
+      "eventDate": "Rytoj 19:30"
+    },
+    {
+      "team1": "Fenerbahce",
+      "team1WinRate": 57.3,
+      "team1BetMultiplier": 1.76,
+      "team2": "Žalgiris",
+      "team2WinRate": 42.7,
+      "team2BetMultiplier": 2.38,
+      "eventDate": "Rytoj 21:00"
+    }
+  ]
+}
